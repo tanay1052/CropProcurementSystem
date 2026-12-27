@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+{% block title %}Officer Dashboard{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-user-shield fa-fw text-primary me-2"></i>Officer Dashboard - {{ current_user.name }}</h2>
+</div>
+
+<!-- Statistics Cards -->
+<div class="row mb-4">
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-success shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Total Requests</div>
+                        <div class="h5 mb-0 font-weight-bold">{{ stats.total }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-tasks fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-primary shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Approved</div>
+                        <div class="h5 mb-0 font-weight-bold">{{ stats.approved }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-check-circle fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-warning shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">Pending</div>
+                        <div class="h5 mb-0 font-weight-bold">{{ stats.pending }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-clock fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-danger shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-danger text-uppercase mb-1">Rejected</div>
+                        <div class="h5 mb-0 font-weight-bold">{{ stats.rejected }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-times-circle fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MSP Update Section -->
+<div class="card shadow mb-4">
+    <div class="card-header bg-primary text-white">
+        <h5><i class="fas fa-chart-line me-2"></i>Update MSP Prices</h5>
+    </div>
+    <div class="card-body">
+        <form method="POST" action="{{ url_for('update_msp') }}">
+            <div class="row">
+                <div class="col-md-5 mb-3">
+                    <label class="form-label">Select Crop</label>
+                    <select name="crop_id" class="form-select" required>
+                        <option value="">Choose crop...</option>
+                        {% for crop, msp in msp_prices %}
+                        <option value="{{ crop.crop_id }}">{{ crop.crop_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">MSP Price (₹/Quintal)</label>
+                    <input type="number" name="price_per_unit" class="form-control" step="0.01" min="0" required>
+                </div>
+                <div class="col-md-3 mb-3 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fas fa-save me-1"></i>Update MSP
+                    </button>
+                </div>
+            </div>
+        </form>
+        <div class="table-responsive mt-3">
+            <table class="table table-sm">
+                <thead>
+                    <tr>
+                        <th>Crop</th>
+                        <th>Current MSP</th>
+                        <th>Last Updated</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for crop, msp in msp_prices %}
+                    <tr>
+                        <td>{{ crop.crop_name }}</td>
+                        <td><strong>₹{{ "%.2f"|format(msp.price_per_unit) }}</strong></td>
+                        <td>{{ msp.updated_at.strftime('%d/%m/%Y') }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- All Procurement Requests -->
+<div class="card shadow">
+    <div class="card-header bg-dark text-white">
+        <h5><i class="fas fa-list me-2"></i>All Procurement Requests</h5>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Farmer</th>
+                        <th>Crop</th>
+                        <th>Qty</th>
+                        <th>Status</th>
+                        <th>Payment</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for proc in procurements %}
+                    <tr class="table-{{ 'success' if proc.status=='Approved' else 'warning' if proc.status=='Pending' else 'danger' }}">
+                        <td><strong>#{{ proc.procurement_id }}</strong></td>
+                        <td>{{ proc.farmer.name }}</td>
+                        <td>{{ proc.crop.crop_name }}</td>
+                        <td>{{ "%.2f"|format(proc.quantity) }} Qtls</td>
+                        <td>
+                            <span class="badge bg-{{ 'success' if proc.status=='Approved' else 'warning' if proc.status=='Pending' else 'danger' }} fs-6">
+                                {{ proc.status }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if proc.payment %}
+                                {% if proc.payment.status == 'Processed' %}
+                                    <span class="badge bg-success fs-6">₹{{ "%.2f"|format(proc.payment.amount) }}</span>
+                                {% else %}
+                                    <span class="badge bg-warning fs-6">{{ proc.payment.status }}</span>
+                                {% endif %}
+                            {% else %}
+                                <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if proc.status == 'Pending' %}
+                            <a href="{{ url_for('approve_procurement', proc_id=proc.procurement_id) }}" 
+                               class="btn btn-sm btn-success me-1" 
+                               onclick="return confirm('Approve this request? Payment will be auto-generated.')">
+                                <i class="fas fa-check"></i>
+                            </a>
+                            <a href="{{ url_for('reject_procurement', proc_id=proc.procurement_id) }}" 
+                               class="btn btn-sm btn-danger"
+                               onclick="return confirm('Reject this request?')">
+                                <i class="fas fa-times"></i>
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

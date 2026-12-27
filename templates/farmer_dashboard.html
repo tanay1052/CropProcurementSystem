@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+{% block title %}Farmer Dashboard{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-user-farmer fa-fw text-success me-2"></i>Welcome, {{ current_user.name }}!</h2>
+</div>
+
+<!-- Profile Section -->
+<div class="row mb-4">
+    <div class="col-md-8">
+        <div class="card shadow">
+            <div class="card-header bg-success text-white">
+                <h5><i class="fas fa-user me-2"></i>Profile</h5>
+            </div>
+            <div class="card-body">
+                <p><strong>Land Area:</strong> {{ "%.2f"|format(current_user.land_area or 0) }} Acres</p>
+                <p><strong>Address:</strong> {{ current_user.address or 'Not provided' }}, {{ current_user.city }}, {{ current_user.state }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card shadow h-100">
+            <div class="card-header bg-primary text-white">
+                <h6 class="mb-0"><i class="fas fa-university me-2"></i>Bank Accounts</h6>
+            </div>
+            <div class="card-body">
+                {% if bank_accounts %}
+                    {% for account in bank_accounts %}
+                    <div class="border-bottom pb-2 mb-2">
+                        <small class="text-muted">{{ account.bank_name }}</small><br>
+                        <strong>****{{ account.account_number[-4:] }}</strong><br>
+                        <small class="text-success">{{ account.ifsc_code }}</small>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <p class="text-muted">No bank accounts added</p>
+                {% endif %}
+                <button class="btn btn-sm btn-outline-success w-100" data-bs-toggle="modal" data-bs-target="#bankModal">
+                    <i class="fas fa-plus me-1"></i>Add Bank Account
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MSP Prices -->
+<div class="card shadow mb-4">
+    <div class="card-header bg-info text-white">
+        <h5><i class="fas fa-chart-line me-2"></i>MSP Prices</h5>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Crop</th>
+                        <th>Category</th>
+                        <th>Unit</th>
+                        <th>MSP (₹/Quintal)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for crop, msp in msp_prices %}
+                    <tr>
+                        <td>{{ crop.crop_name }}</td>
+                        <td>{{ crop.crop_category or '-' }}</td>
+                        <td>{{ crop.unit }}</td>
+                        <td><strong>₹{{ "%.2f"|format(msp.price_per_unit) }}</strong></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Submit New Procurement -->
+<div class="card shadow mb-4">
+    <div class="card-header bg-warning text-dark">
+        <h5><i class="fas fa-plus-circle me-2"></i>Submit New Procurement Request</h5>
+    </div>
+    <div class="card-body">
+        <form method="POST" action="{{ url_for('submit_procurement') }}" id="procurementForm">
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Select Crop</label>
+                    <select name="crop_id" class="form-select" id="cropSelect" required>
+                        <option value="">Choose crop...</option>
+                        {% for crop, _ in msp_prices %}
+                        <option value="{{ crop.crop_id }}" data-price="{{ _.price_per_unit }}">
+                            {{ crop.crop_name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">Quantity (Quintals)</label>
+                    <input type="number" name="quantity" class="form-control" id="quantity" step="0.01" min="0.01" required>
+                </div>
+                <div class="col-md-3 mb-3 d-flex align-items-end">
+                    <button type="submit" class="btn btn-success w-100">
+                        <i class="fas fa-paper-plane me-1"></i>Submit
+                    </button>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-md-6">
+                    <div id="estimatedPayment" class="alert alert-info" style="display: none;">
+                        <strong>Estimated Payment:</strong> <span id="paymentAmount">₹0</span>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Procurement History -->
+<div class="card shadow">
+    <div class="card-header bg-secondary text-white">
+        <h5><i class="fas fa-history me-2"></i>Procurement History</h5>
+    </div>
+    <div class="card-body">
+        {% if procurements %}
+        <div class="table-responsive">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Crop</th>
+                        <th>Qty</th>
+                        <th>Status</th>
+                        <th>Payment</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for proc in procurements %}
+                    <tr>
+                        <td><strong>#{{ proc.procurement_id }}</strong></td>
+                        <td>{{ proc.crop.crop_name }}</td>
+                        <td>{{ "%.2f"|format(proc.quantity) }} Qtls</td>
+                        <td>
+                            <span class="badge bg-{{ 'success' if proc.status=='Approved' else 'warning' if proc.status=='Pending' else 'danger' }}">
+                                {{ proc.status }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if proc.payment %}
+                            {% if proc.payment.status == 'Processed' %}
+                            <span class="badge bg-success">₹{{ "%.2f"|format(proc.payment.amount) }}</span>
+                            {% else %}
+                            <span class="badge bg-warning">{{ proc.payment.status }}</span>
+                            {% endif %}
+                            {% else %}
+                            <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ proc.created_at.strftime('%d/%m/%Y') }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+            <p class="text-muted">No procurement requests found</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Bank Account Modal -->
+<div class="modal fade" id="bankModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" action="{{ url_for('add_bank_account') }}">
+                <div class="modal-header">
+                    <h5 class="modal-title">Add Bank Account</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Bank Name</label>
+                        <input type="text" name="bank_name" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Account Number</label>
+                        <input type="text" name="account_number" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">IFSC Code</label>
+                        <input type="text" name="ifsc_code" class="form-control" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-success">Add Account</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-6">
+        <div class="card shadow h-100">
+            <div class="card-body text-center">
+                <i class="fas fa-tractor fa-4x text-success mb-4"></i>
+                <h3 class="card-title">Farmers</h3>
+                <p class="card-text">Register and submit your crop procurement requests easily.</p>
+                <a href="{{ url_for('register') }}" class="btn btn-success btn-lg">Get Started</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card shadow h-100">
+            <div class="card-body text-center">
+                <i class="fas fa-user-shield fa-4x text-primary mb-4"></i>
+                <h3 class="card-title">Procurement Officers</h3>
+                <p class="card-text">Manage requests, approve procurements and update MSP prices.</p>
+                <a href="{{ url_for('login') }}" class="btn btn-primary btn-lg">Login</a>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="row mt-5">
+    <div class="col-12">
+        <div class="card shadow">
+            <div class="card-header bg-success text-white">
+                <h5><i class="fas fa-info-circle me-2"></i>How it Works</h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-md-4">
+                        <i class="fas fa-user-plus fa-3x text-success mb-3"></i>
+                        <h6>1. Register</h6>
+                        <p>Farmers register with personal & bank details</p>
+                    </div>
+                    <div class="col-md-4">
+                        <i class="fas fa-seedling fa-3x text-success mb-3"></i>
+                        <h6>2. Submit Request</h6>
+                        <p>Select crop & quantity, submit procurement request</p>
+                    </div>
+                    <div class="col-md-4">
+                        <i class="fas fa-check-circle fa-3x text-success mb-3"></i>
+                        <h6>3. Get Paid</h6>
+                        <p>Officer approves → Automatic MSP payment calculation</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
